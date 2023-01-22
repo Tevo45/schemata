@@ -1,0 +1,3 @@
+;;;; -*- mode: scheme; geiser-scheme-implementation: guix -*-
+(channel
+ (version 0))
