@@ -1,13 +1,15 @@
-(use-modules (gnu)
-             (gnu home)
-             (gnu packages)
-             (gnu services)
-             (guix gexp)
-             (guix utils)
-             (guix packages)
-             (gnu home services)
-             (gnu home services shells)
-             (gnu home services xdg))
+(define-module (schemata home config)
+  #:use-module (gnu)
+  #:use-module (gnu home)
+  #:use-module (gnu packages)
+  #:use-module (gnu services)
+  #:use-module (guix gexp)
+  #:use-module (guix utils)
+  #:use-module (guix packages)
+  #:use-module (gnu home services)
+  #:use-module (gnu home services shells)
+  #:use-module (gnu home services xdg))
+
 (use-package-modules emacs emacs-xyz lisp lisp-xyz wm web-browsers pdf
                      version-control gstreamer xdisorg image-viewers
                      compression shellutils)
@@ -52,9 +54,12 @@
 ;; - Auto-setup i.e. schemata under ~/lib/guix
 ;; - fontconfig
 ;; - StumpWM
+;; - Xresources
 
 (home-environment
- (packages (list emacs emacs-guix
+ ;; It's hard to separate what goes here vs. the system's config.,
+ ;; since I'm the only user of most of my systems...
+ (packages (list emacs-guix
                  sbcl ; my-stumpwm
                  hsetroot feh
                  nyxt
@@ -69,14 +74,18 @@
  ;; Below is the list of Home services.  To search for available
  ;; services, run 'guix home search KEYWORD' in a terminal.
  (services
-  (list (simple-service 'xdg-environment-variables
-                        home-environment-variables-service-type
-                        '(("XDG_DATA_HOME"     . "$HOME/var/xdg/share")
-                          ("XDG_STATE_HOME"    . "$HOME/var/xdg/state")
-                          ("XDG_CONFIG_HOME"   . "$HOME/lib/xdg")
-                          ("XDG_CACHE_HOME"    . "$HOME/tmp/cache")
-                          ("PATH"              . "$HOME/bin:$PATH")
-                          ("GUIX_PACKAGE_PATH" . "$HOME/lib/guix")))
+  (list (simple-service
+         'my-environment-variables
+         home-environment-variables-service-type
+         '(("PATH"                 . "$HOME/bin:$PATH")
+           ("GUIX_PACKAGE_PATH"    . "$HOME/lib/guix")
+           ("QT_QPA_PLATFORMTHEME" . "gtk2")))
+        (service home-xdg-base-directories-service-type
+                 (home-xdg-base-directories-configuration
+                  (cache-home  "$HOME/tmp/cache")
+                  (config-home "$HOME/lib/xdg")
+                  (data-home   "$HOME/var/xdg/share")
+                  (state-home  "$HOME/var/xdg/lib")))
         (service home-xdg-user-directories-service-type
                  (home-xdg-user-directories-configuration
                   (desktop     "$HOME/doc/desktop")
