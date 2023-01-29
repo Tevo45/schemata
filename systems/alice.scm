@@ -1,11 +1,17 @@
 (define-module (schemata systems alice)
   #:use-module (schemata systems common)
+  #:use-module (schemata packages gtk2)
   #:use-module (schemata packages genera)
+  #:use-module (schemata packages themes)
   #:use-module (gnu)
-  #:use-module (guix))
+  #:use-module (guix)
+  #:use-module (guix gexp)
+  #:use-module (guix derivations)
+  #:use-module (gnu system setuid))
 
 (use-service-modules desktop networking xorg)
-(use-package-modules lisp wm)
+(use-package-modules lisp wm gnustep lxde emacs gnome pulseaudio
+                     xorg xdisorg commencement gcc gl video messaging)
 
 (define alice-xorg
   (xorg-configuration
@@ -22,7 +28,31 @@ Section \"Monitor\"
   Option \"PreferredMode\" \"1280x960_70.00\"
   Option \"LeftOf\" \"LVDS-1\"
 EndSection
+
+Section \"Device\"
+  Identifier \"Intel Graphics\"
+  Driver \"intel\"
+  Option \"TearFree\" \"true\"
+EndSection
 "))))
+
+(define exec-wrapper
+  (let ((wrapper (local-file "exec-wrapper.c"))
+        (toolchain gcc-toolchain))
+    (lambda (target)
+      (computed-file
+       "exec-wrapper"
+       (with-imported-modules
+        '((guix build utils))
+        #~(begin
+            (use-modules (guix build utils))
+            (setenv "PATH" #$(file-append toolchain "/bin"))
+            (setenv "LIBRARY_PATH"
+                    #$(file-append toolchain "/lib"))
+            (invoke #$(file-append toolchain "/bin/gcc") "-o"
+                    #$output #$wrapper
+                    (string-append "-DWRAPPED_FILE="
+                                   #$target))))))))
 
 (define-public alice
   (operating-system
@@ -36,7 +66,7 @@ EndSection
                         (inherit (grub-theme))
                         ;; It won't modeset either way :(
                         (gfxmode '("1366x768x32" "auto"))))
-                (menu-entries            ; no os-prober?
+                (menu-entries ; no os-prober?
                  (list (menu-entry
                         (label "Windows")
                         (chain-loader "(hd0,msdos1)+1"))
@@ -58,26 +88,17 @@ EndSection
                           (btrfs-partition "@swap" "/@swap")
                           %base-file-systems)))
 
-   (swap-devices (list ;; (swap-space
-                  ;;  (target "/@swap/swapfile")
-                  ;;  (dependencies
-                  ;;   (filter
-                  ;;    (file-system-mount-point-predicate "/@swap")
-                  ;;    file-systems)))
-                  ))
-
-   (kernel-arguments (cons* ;; "resume=/@swap/swapfile"
-                      ;; ;; TODO calculate automatically
-                      ;; "resume_offset=10397093"
-                      %default-kernel-arguments))
-
-   (packages (cons* sbcl stumpwm (list stumpwm "lib")
+   (packages (cons* windowmaker wmclock wmamixer
+                    lxappearance
                     jjachemich-vlm
-                    %workstation-packages))
+                    emacs-gtk2 sx
+                    mist-redmond-green old-gnome2-icon-theme
+                    gtk-theme-raleigh hicolor-icon-theme
+                    pavucontrol arandr spacefm-gtk2 mpv hexchat
+                    (filter (lambda (pkg) (not (eq? pkg emacs)))
+                            %workstation-packages)))
 
-   (services (cons* (service gdm-service-type
-                             (gdm-configuration
-                              (xorg-configuration alice-xorg)))
+   (services (cons* (service xorg-server-service-type alice-xorg)
                     (service mingetty-service-type
                              (mingetty-configuration
                               (tty "tty11")))
@@ -97,18 +118,18 @@ EndSection
                                            "10.0.0.210")))))
                     (append
                      %genera-services
-                     (map (lambda (tty)
-                            (service kmscon-service-type
-                                     (kmscon-configuration
-                                      (virtual-terminal tty)
-                                      (keyboard-layout my-keyboard)
-                                      (font-size 10))))
-                          (list "tty1" "tty2" "tty3"
-                                "tty4" "tty5" "tty6"))
+                     ;; (map (lambda (tty)
+                     ;;        (service kmscon-service-type
+                     ;;                 (kmscon-configuration
+                     ;;                  (virtual-terminal tty)
+                     ;;                  (keyboard-layout my-keyboard)
+                     ;;                  (font-size 10))))
+                     ;;      (list "tty1" "tty2" "tty3"
+                     ;;            "tty4" "tty5" "tty6"))
                      (modify-services
                       %workstation-services
                       (delete gdm-service-type)
-                      (delete mingetty-service-type)
+                      ;; (delete mingetty-service-type)
                       (delete console-font-service-type)
                       (delete network-manager-service-type)))))))
 

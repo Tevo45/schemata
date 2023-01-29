@@ -1,11 +1,13 @@
 (define-module (schemata systems common)
   #:use-module (schemata packages fonts)
   #:use-module (gnu)
+  #:use-module (gnu system setuid)
   #:use-module (guix))
 
 (use-service-modules desktop xorg networking nfs linux)
 (use-package-modules bootloaders certs emacs emacs-xyz xorg databases
-                     fonts fontutils ssh plan9 autotools)
+                     fonts fontutils ssh plan9 autotools chromium
+                     web-browsers)
 
 (define-public my-keyboard
   (keyboard-layout "us" "altgr-intl" #:options '("ctrl:nocaps")))
@@ -45,8 +47,10 @@
          font-adobe-source-han-sans font-adobe-source-code-pro
          font-adobe-source-sans-pro font-adobe-source-serif-pro
          font-inconsolata font-inconsolata-lgc font-go
+         ungoogled-chromium nyxt
          openssh drawterm
          xterm
+         gnu-make
          recutils ; surprised it isn't on %base-packages
          nss-certs
          %base-packages))
@@ -63,9 +67,6 @@
                    (size "8G") ; TODO base on machine RAM
                    (compression-algorithm 'zstd)
                    (priority 32767)))
-         (extra-special-file
-          "/usr/bin/startx" ; y no werk :(
-          (xorg-start-command my-xorg))
          (modify-services
           %desktop-services
           (delete gdm-service-type))))
