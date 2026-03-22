@@ -2,18 +2,52 @@
   #:use-module (schemata systems common)
   #:use-module (nongnu packages linux)
   #:use-module (nongnu system linux-initrd)
+  #:use-module (gnu services)
   #:use-module (gnu)
   #:use-module (guix))
 
-(use-service-modules xorg vpn)
+(use-package-modules admin file-systems)
+(use-service-modules xorg vpn samba networking linux shepherd)
+
+(define %my-kernel linux)
+
+(define %my-zfs
+  (package
+   (inherit zfs)
+   (arguments (cons* #:linux %my-kernel
+                     (package-arguments zfs)))))
+
+;; stolen from reddit.com/r/GUIX/comments/s7qu25/guide_using_zfs_on_guix/
+(define zfs-shepherd-services
+  (let ((zpool (file-append %my-zfs "/sbin/zpool"))
+        (zfs (file-append %my-zfs "/sbin/zfs"))
+        (scheme-modules `((srfi srfi-1) (srfi srfi-34) (srfi srfi-35) (rnrs io ports) ,@%default-modules)))
+    (define zfs-scan
+      (shepherd-service
+       (provision '(zfs-scan))
+       (documentation "Scans for ZFS pools.")
+       (requirement '(kernel-module-loader udev))
+       (modules scheme-modules)
+       (start #~(lambda _ (invoke/quiet #$zpool "import" "-a" "-N")))
+       (stop #~(const #f))))
+    (define zfs-automount
+      (shepherd-service
+       (provision '(zfs-automount))
+       (documentation "Automounts ZFS data sets.")
+       (requirement '(zfs-scan))
+       (modules scheme-modules)
+       (start #~(lambda _ (with-output-to-port (current-error-port) (lambda () (invoke #$zfs "mount" "-a" "-l")))))
+       (stop #~(lambda _ (chdir "/") (invoke/quiet #$zfs "unmount" "-a" "-f") #f))))
+    (list zfs-scan zfs-automount)))
 
 (define-public tenshi
   (operating-system
    (inherit base-workstation)
    (host-name "tenshi")
-   (kernel linux)
+   (kernel %my-kernel)
    (initrd microcode-initrd)
    (firmware (list linux-firmware))
+   (kernel-loadable-modules `((,%my-zfs "module")))
 
    (bootloader (bootloader-configuration
                 (bootloader grub-efi-bootloader)
@@ -51,6 +85,8 @@
 
                  %workstation-users))
 
+   (packages (cons* %my-zfs %workstation-packages))
+
    (services (cons* (service xorg-server-service-type my-xorg)
                     (service mingetty-service-type
                       (mingetty-configuration
@@ -70,16 +106,36 @@
                                      (allowed-ips '("10.1.0.0/24"))
                                      (endpoint "chie.riajuu.net:51820")
                                      (keep-alive 25))))))
+                    (service samba-service-type
+                      (samba-configuration
+                       (enable-smbd? #t)
+                       (enable-nmbd? #t)
+                       (config-file (local-file "tenshi-samba.conf"))))
+                    (service inetd-service-type
+                      (inetd-configuration
+                       (entries (list (inetd-entry
+                                       (name "telnet")
+                                       (socket-type 'stream)
+                                       (protocol "tcp")
+                                       (wait? #f)
+                                       (user "root")
+                                       (program (file-append inetutils "/libexec/telnetd")))))))
+                    ;; TODO `zfs-service-type`?
+                    (simple-service
+                     'zfs-loader kernel-module-loader-service-type
+                     (list "zfs"))
+                    ;; (simple-service
+                    ;;  'zfs-shepherd-services shepherd-root-service-type
+                    ;;  zfs-shepherd-services)
+                    ;; (simple-service
+                    ;;  'zfs-sheperd-services-user-processes user-processes-service-type
+                    ;;  '(zfs-automount))
+                    (simple-service
+                     'nonguix-substitutes guix-service-type
+                     (guix-extension
+                      (authorized-keys (list (local-file "./non-guix.pub")))
+                      (substitute-urls (list "https://substitutes.nonguix.org"))))
                     (modify-services %workstation-services
-                      (delete console-font-service-type)
-		              (guix-service-type
-                       config => (guix-configuration
-				                  (inherit config)
-				                  (substitute-urls
-				                   (cons* "https://substitutes.nonguix.org"
-					                      %default-substitute-urls))
-				                  (authorized-keys
-				                   (cons* (local-file "./non-guix.pub")
-					                      %default-authorized-guix-keys)))))))))
+                      (delete console-font-service-type))))))
 
 tenshi
