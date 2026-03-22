@@ -1,4 +1,5 @@
 (define-module (schemata home config)
+  #:use-module (games packages minecraft)
   #:use-module (gnu home services desktop)
   #:use-module (gnu home services dotfiles)
   #:use-module (gnu home services fontutils)
@@ -21,6 +22,7 @@
   #:use-module (gnu packages haskell-apps)
   #:use-module (gnu packages image-viewers)
   #:use-module (gnu packages inkscape)
+  #:use-module (gnu packages java)
   #:use-module (gnu packages kde-graphics)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lisp)
@@ -74,7 +76,12 @@ export PATH=/run/setuid-programs:$PATH")
                    krita gimp inkscape
                    qemu
                    transmission ;; nicotine+
-                   firefox steam))
+                   firefox steam
+                   ;; TODO create multiple profiles with the appropriate Java versions such that I
+                   ;; can simply point Prism Launcher to, say, ~/var/java/<version>/bin/java as
+                   ;; appropriate.
+                   openjdk21
+                   prismlauncher))
    (services (cons* (service home-pipewire-service-type)
                     (service home-dbus-service-type)
                     (service home-niri-service-type)
