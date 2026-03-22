@@ -10,6 +10,7 @@
   #:use-module (gnu home services)
   #:use-module (gnu home)
   #:use-module (gnu packages admin)
+  #:use-module (gnu packages audio)
   #:use-module (gnu packages bittorrent)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages compton)
@@ -39,6 +40,7 @@
   #:use-module (gnu packages telegram)
   #:use-module (gnu packages terminals)
   #:use-module (gnu packages version-control)
+  #:use-module (gnu packages video)
   #:use-module (gnu packages virtualization)
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages xdisorg)
@@ -71,11 +73,13 @@ export PATH=/run/setuid-programs:$PATH")
                    sbcl
                    lxappearance
                    zathura zathura-ps zathura-pdf-poppler zathura-djvu zathura-cb
-                   keepassxc pavucontrol piper
                    telegram-desktop
+                   keepassxc pavucontrol piper mpv ;; deadbeef
+                   strawberry picard
+                   audacity
                    krita gimp inkscape
                    qemu
-                   transmission ;; nicotine+
+                   (list transmission "gui") ;; nicotine+
                    firefox steam
                    ;; TODO create multiple profiles with the appropriate Java versions such that I
                    ;; can simply point Prism Launcher to, say, ~/var/java/<version>/bin/java as
