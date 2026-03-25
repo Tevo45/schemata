@@ -124,11 +124,12 @@ export PATH=/run/setuid-programs:$PATH")
                        (videos      "$HOME/pic/videos")))
                     (simple-service 'profile.d-service
                                     home-shell-profile-service-type
-                                    (list (plain-file "profile" ". ~/lib/prelude.sh; source_all ~/lib/profile.d")
-                                          (plain-file "profile" %source-guix-profile)))
+                                    (list (plain-file "profile-prelude" ". ~/lib/prelude.sh; source_all ~/lib/profile.d")
+                                          (plain-file "profile-guix" %source-guix-profile)))
                     (service home-bash-service-type
                       (home-bash-configuration
-                       (bashrc (list (plain-file "bashrc" ". ~/lib/prelude.sh; source_all ~/lib/shrc.d")))))
+                        (bashrc (list (plain-file "bashrc-prelude" ". ~/lib/prelude.sh; source_all ~/lib/shrc.d")
+                                      (plain-file "bashrc-direnv" "eval \"$(direnv hook bash)\"")))))
                     (service home-xdg-configuration-files-service-type
                       `(("xdg-desktop-portal/portals.conf" ,(local-file "portals.conf"))))
                     (service home-dotfiles-service-type
