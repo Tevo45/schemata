@@ -14,6 +14,7 @@
   #:use-module (gnu packages bittorrent)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages compton)
+  #:use-module (gnu packages dns)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages fcitx5)
   #:use-module (gnu packages freedesktop)
@@ -35,6 +36,7 @@
   #:use-module (gnu packages password-utils)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages pulseaudio)
+  #:use-module (gnu packages pv)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages shellutils)
   #:use-module (gnu packages telegram)
@@ -69,6 +71,8 @@ export PATH=/run/setuid-programs:$PATH")
                    nsxiv spacefm
                    pfetch tree
                    git fossil darcs htop rlwrap ncurses ncdu p7zip direnv
+                   (list isc-bind "utils")
+                   pv
                    brightnessctl playerctl
                    sbcl
                    lxappearance
