@@ -56,7 +56,7 @@
          ;; nss-certs
          %base-packages))
 
-(define (zram-service size)
+(define-public (zram-service size)
   (service zram-device-service-type
     (zram-device-configuration
       (size size)
@@ -80,6 +80,10 @@
   (cons* (service dhcpcd-service-type)
          (service ntp-service-type)
          (service openssh-service-type)
+         (service containerd-service-type)
+         (service docker-service-type)
+         (service dbus-root-service-type)
+         (service elogind-service-type)
          %guix-moe-service
          (modify-services %base-services
            (guix-service-type

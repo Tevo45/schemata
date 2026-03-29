@@ -10,8 +10,7 @@ table ip nat {
   chain prerouting {
     type nat hook prerouting priority -100;
     tcp dport 25565 dnat to 10.1.0.3:25565
-    udp dport 25565 dnat to 10.1.0.3
-:25565
+    udp dport 25565 dnat to 10.1.0.3:25565
   }
 
   chain postrouting {
@@ -27,7 +26,8 @@ table ip nat {
     (host-name "chie")
 
     (services
-     (cons* (service wireguard-service-type
+     (cons* (zram-service "2G")
+            (service wireguard-service-type
               (wireguard-configuration
                 (addresses '("10.1.0.4/32"))
                 (peers (list (wireguard-peer
