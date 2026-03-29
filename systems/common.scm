@@ -56,62 +56,98 @@
          ;; nss-certs
          %base-packages))
 
+(define (zram-service size)
+  (service zram-device-service-type
+    (zram-device-configuration
+      (size size)
+      (compression-algorithm 'zstd)
+      (priority 32767))))
+
+(define-public %guix-moe-service
+  (simple-service
+   'guix-moe guix-service-type
+   (guix-extension
+     (authorized-keys
+      (list (plain-file "guix-moe-old.pub"
+                        "(public-key (ecc (curve Ed25519) (q #374EC58F5F2EC0412431723AF2D527AD626B049D657B5633AAAEBC694F3E33F9#)))")
+            ;; New key since 2025-10-29.
+            (plain-file "guix-moe.pub"
+                        "(public-key (ecc (curve Ed25519) (q #552F670D5005D7EB6ACF05284A1066E52156B51D75DE3EBD3030CD046675D543#)))")))
+     (substitute-urls
+      '("https://cache-cdn.guix.moe")))))
+
+(define-public %server-services
+  (cons* (service dhcpcd-service-type)
+         (service ntp-service-type)
+         (service openssh-service-type)
+         %guix-moe-service
+         (modify-services %base-services
+           (guix-service-type
+            config => (guix-configuration
+                        (inherit config)
+                        (authorized-keys
+                         (cons* (local-file "/etc/guix/signing-key.pub")
+                                %default-authorized-guix-keys)))))))
+
 (define-public %workstation-services
-  (cons* (service startx-command-service-type my-xorg)
-         (service zram-device-service-type
-           (zram-device-configuration
-            (size "8G") ; TODO base on machine RAM
-            (compression-algorithm 'zstd)
-            (priority 32767)))
+  (cons* (service openssh-service-type)
          (service containerd-service-type)
          (service docker-service-type)
-         (service openssh-service-type)
+         (service startx-command-service-type my-xorg)
          (simple-service 'ratbagd dbus-root-service-type (list libratbag))
-         (simple-service
-          'guix-moe guix-service-type
-          (guix-extension
-           (authorized-keys
-            (list (plain-file "guix-moe-old.pub"
-                              "(public-key (ecc (curve Ed25519) (q #374EC58F5F2EC0412431723AF2D527AD626B049D657B5633AAAEBC694F3E33F9#)))")
-                  ;; New key since 2025-10-29.
-                  (plain-file "guix-moe.pub"
-                              "(public-key (ecc (curve Ed25519) (q #552F670D5005D7EB6ACF05284A1066E52156B51D75DE3EBD3030CD046675D543#)))")))
-           (substitute-urls
-            '("https://cache-cdn.guix.moe"))))
-         (modify-services
-             %desktop-services
+         %guix-moe-service
+         (modify-services %desktop-services
            (delete gdm-service-type))))
 
-(define-public %workstation-users
+(define-public %common-users
   (cons* (user-account
           (name "tevo")
           (comment "Tevo")
           (group "users")
-          (supplementary-groups '("wheel" "netdev" "audio"
-                                  "video" "kvm" "docker")))
+          (supplementary-groups '("wheel" "netdev" "audio" "video"
+                                  "kvm")))
          %base-user-accounts))
+
+(define-public base-system
+  (operating-system
+    (host-name "amnesiac")
+    (timezone "UTC")
+    (locale "en_US.utf8")
+
+    (keyboard-layout my-keyboard)
+
+    (users %common-users)
+
+    (bootloader (bootloader-configuration
+                  (bootloader grub-efi-bootloader)
+                  (targets '("/boot/efi"))
+                  (keyboard-layout my-keyboard)))
+    (file-systems %base-file-systems)))
 
 (define-public base-workstation
   (operating-system
-   (host-name "amnesiac")
-   (timezone "UTC")
-   (locale "en_US.utf8")
+    (inherit base-system)
+    (bootloader (bootloader-configuration
+                  (bootloader grub-efi-bootloader)
+                  (targets '("/boot/efi"))
+                  (keyboard-layout my-keyboard)))
 
-   (keyboard-layout my-keyboard)
+    (packages %workstation-packages)
+    (services %workstation-services)
 
-   (bootloader (bootloader-configuration
-                (bootloader grub-efi-bootloader)
-                (targets '("/boot/efi"))
-                (keyboard-layout my-keyboard)))
+    ;; For mDNS .local names
+    (name-service-switch %mdns-host-lookup-nss)))
 
-   (file-systems %base-file-systems)
+(define-public base-server
+  (operating-system
+    (inherit base-system)
 
-   (users %workstation-users)
+    (sudoers-file ; can I get `guix deploy' to work without this?
+     (plain-file "sudoers"
+                 (string-append
+                  (plain-file-content %sudoers-specification)
+				  (format #f "tevo ALL = NOPASSWD: ALL~%"))))
 
-   (packages %workstation-packages)
-   (services %workstation-services)
-
-   ;; For mDNS .local names
-   (name-service-switch %mdns-host-lookup-nss)))
+    (services %server-services)))
 
 base-workstation

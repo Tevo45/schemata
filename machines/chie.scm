@@ -1,4 +1,6 @@
 (define-module (schemata machines chie)
+  #:use-module (gnu machine)
+  #:use-module (gnu machine ssh)
   #:use-module (schemata systems chie))
 
 (list (machine

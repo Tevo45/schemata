@@ -83,14 +83,11 @@
                   (supplementary-groups '("wheel" "netdev" "audio"
                                           "video" "kvm" "docker")))
 
-                 %workstation-users))
+                 %common-users))
 
    (packages (cons* %my-zfs %workstation-packages))
 
-   (services (cons* (service xorg-server-service-type my-xorg)
-                    (service mingetty-service-type
-                      (mingetty-configuration
-                       (tty "tty11")))
+   (services (cons* (zram-service "16G")
                     (service wireguard-service-type
                       (wireguard-configuration
                        (addresses '("10.1.0.3/24"))
