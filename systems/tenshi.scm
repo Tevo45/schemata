@@ -90,24 +90,32 @@
    (services (cons* (zram-service "16G")
                     (service wireguard-service-type
                       (wireguard-configuration
-                       (addresses '("10.1.0.3/24"))
-                       (peers (list (wireguard-peer
-                                     (name "hana.riajuu.net")
-                                     (public-key "7Iag6g3J5G/mdT+LwCAEol+s0asvt6uDXvWRnV+McWM=")
-                                     (allowed-ips '("10.1.0.0/24"))
-                                     (endpoint "hana.riajuu.net:4433")
-                                     (keep-alive 25))
-                                    (wireguard-peer
-                                     (name "chie.riajuu.net")
-                                     (public-key "oomfQp8tJn/m+274mPnD6YpY3upog7RcoJ6IYzXPx2g=")
-                                     (allowed-ips '("10.1.0.0/24"))
-                                     (endpoint "chie.riajuu.net:51820")
-                                     (keep-alive 25))))))
+                        (addresses '("10.1.0.3/24"))
+                        (peers (list (wireguard-peer
+                                       (name "hana.riajuu.net")
+                                       (public-key "7Iag6g3J5G/mdT+LwCAEol+s0asvt6uDXvWRnV+McWM=")
+                                       (allowed-ips '("10.1.0.0/24"))
+                                       (endpoint "hana.riajuu.net:4433")
+                                       (keep-alive 25))
+                                     (wireguard-peer
+                                       (name "chie.riajuu.net")
+                                       (public-key "oomfQp8tJn/m+274mPnD6YpY3upog7RcoJ6IYzXPx2g=")
+                                       (allowed-ips '("10.1.0.0/24"))
+                                       (endpoint "chie.riajuu.net:51820")
+                                       (keep-alive 25))))))
+                    ;; Avoids large packets being dropped when sent through the Wireguard interface
+                    (simple-service 'set-wireguard-wg0-mtu
+                                    shepherd-root-service-type
+                                    (list (shepherd-service
+                                            (provision '(wireguard-wg0-mtu))
+                                            (requirement '(wireguard-wg0))
+                                            (start #~(lambda _ (invoke (file-append iproute "bin/ip") "link" "set" "dev" "wg0" "mtu" "1280")))
+                                            (one-shot? #t))))
                     (service samba-service-type
                       (samba-configuration
                        (enable-smbd? #t)
                        (enable-nmbd? #t)
-                       (config-file (local-file "tenshi-samba.conf"))))
+                       (config-file (local-file "tenshi/samba.conf"))))
                     (service inetd-service-type
                       (inetd-configuration
                        (entries (list (inetd-entry
