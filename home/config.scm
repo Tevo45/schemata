@@ -14,6 +14,7 @@
   #:use-module (gnu packages bittorrent)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages compton)
+  #:use-module (gnu packages curl)
   #:use-module (gnu packages dns)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages fcitx5)
@@ -72,7 +73,7 @@ export PATH=/run/setuid-programs:$PATH")
                    pfetch tree
                    git fossil darcs htop rlwrap ncurses ncdu p7zip direnv
                    (list isc-bind "utils")
-                   pv
+                   pv curl
                    brightnessctl playerctl
                    sbcl
                    lxappearance
