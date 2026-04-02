@@ -2,23 +2,7 @@
   #:use-module (gnu)
   #:use-module (schemata systems common))
 
-(use-service-modules cups desktop networking ssh sysctl vpn xorg)
-
-(define %nftables-configuration
-  "
-table ip nat {
-  chain prerouting {
-    type nat hook prerouting priority -100;
-    tcp dport 25565 dnat to 10.1.0.3:25565
-    udp dport 25565 dnat to 10.1.0.3:25565
-  }
-
-  chain postrouting {
-    type nat hook postrouting priority 100;
-    masquerade
-  }
-}
-")
+(use-service-modules containers cups desktop networking ssh sysctl vpn xorg)
 
 (define-public chie
   (operating-system
@@ -38,9 +22,20 @@ table ip nat {
                                (name "gmc.riajuu.net")
                                (public-key "RhN2suc5Fu1MWk1Qe/szN0PQaZgpC2O5BCKXEoqaHmI=")
                                (allowed-ips '("10.1.0.5/32")))))))
+            (simple-service 'oci-provisioning
+                            oci-service-type
+                            (oci-extension
+                             (containers (list (oci-container-configuration
+                                                 (image "prom/prometheus")
+                                                 (network "host")
+                                                 (ports '(("9090" . "9090"))))
+                                               (oci-container-configuration
+                                                 (image "grafana/grafana")
+                                                 (network "host")
+                                                 (volumes '("/var/lib/grafana:/var/lib/grafana")))))))
             (service nftables-service-type
               (nftables-configuration
-                (ruleset (plain-file "nftables.conf" %nftables-configuration))))
+                (ruleset (local-file "chie/nftables.conf"))))
             (modify-services %server-services
               (sysctl-service-type
                config => (sysctl-configuration
