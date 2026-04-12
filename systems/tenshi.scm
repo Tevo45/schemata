@@ -7,7 +7,7 @@
   #:use-module (guix))
 
 (use-package-modules admin file-systems)
-(use-service-modules xorg vpn samba networking linux shepherd)
+(use-service-modules nix xorg vpn samba networking linux shepherd)
 
 (define %my-kernel linux)
 
@@ -88,6 +88,7 @@
    (packages (cons* %my-zfs %workstation-packages))
 
    (services (cons* (zram-service "16G")
+                    (service nix-service-type)
                     (service wireguard-service-type
                       (wireguard-configuration
                         (addresses '("10.1.0.3/24"))
