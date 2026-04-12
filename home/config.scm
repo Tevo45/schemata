@@ -53,7 +53,8 @@
   #:use-module (nongnu packages mozilla)
   #:use-module (schemata home services emacs)
   #:use-module (schemata home services fcitx5)
-  #:use-module (schemata home services niri))
+  #:use-module (schemata home services niri)
+  #:use-module (schemata home services nix))
 
 (define %source-guix-profile "
 eval \"$(guix package --search-paths \\
@@ -95,6 +96,9 @@ export PATH=/run/setuid-programs:$PATH")
                     (service home-dbus-service-type)
                     (service home-niri-service-type)
                     (service home-syncthing-service-type)
+                    (service home-nix-service-type
+                      (home-nix-configuration
+                       (options `((experimental-features "nix-command flakes")))))
                     (simple-service 'well-hinted-fonts-service
                                     home-fontconfig-service-type
                                     (list
