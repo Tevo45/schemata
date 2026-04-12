@@ -3,6 +3,7 @@
   #:use-module (gnu home services desktop)
   #:use-module (gnu home services dotfiles)
   #:use-module (gnu home services fontutils)
+  #:use-module (gnu home services gnupg)
   #:use-module (gnu home services shells)
   #:use-module (gnu home services sound)
   #:use-module (gnu home services syncthing)
@@ -21,6 +22,7 @@
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gimp)
   #:use-module (gnu packages gnome)
+  #:use-module (gnu packages gnupg)
   #:use-module (gnu packages gnustep)
   #:use-module (gnu packages haskell-apps)
   #:use-module (gnu packages image-viewers)
@@ -99,6 +101,9 @@ export PATH=/run/setuid-programs:$PATH")
                     (service home-nix-service-type
                       (home-nix-configuration
                        (options `((experimental-features "nix-command flakes")))))
+                    (service home-gpg-agent-service-type
+                      (home-gpg-agent-configuration
+                       (pinentry-program (file-append pinentry-gtk2 "/bin/pinentry-gtk-2"))))
                     (simple-service 'well-hinted-fonts-service
                                     home-fontconfig-service-type
                                     (list
