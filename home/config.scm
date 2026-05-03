@@ -119,7 +119,8 @@ export PATH=/run/setuid-programs:$PATH")
                        (wayland? #t)))
                     (simple-service 'my-environment-variables-service
                                     home-environment-variables-service-type
-                                    '(("GUIX_PACKAGE_PATH" . "$HOME/src/guixisms")))
+                                    '(("GUIX_PACKAGE_PATH" . "$HOME/src/guixisms")
+                                      ("PATH" . "$HOME/bin:$PATH")))
                     (service home-xdg-base-directories-service-type
                       (home-xdg-base-directories-configuration
                        (cache-home  "$HOME/tmp/cache")
