@@ -21,7 +21,11 @@
                              (wireguard-peer
                                (name "gmc.riajuu.net")
                                (public-key "RhN2suc5Fu1MWk1Qe/szN0PQaZgpC2O5BCKXEoqaHmI=")
-                               (allowed-ips '("10.1.0.5/32")))))))
+                               (allowed-ips '("10.1.0.5/32")))
+                             (wireguard-peer
+                               (name "eirin.riajuu.net")
+                               (public-key "8+4olqRgVgdPxZCjFYanFnSv766Z/IXFRUxc9aA4e3U=")
+                               (allowed-ips '("10.1.0.6/32")))))))
             (simple-service 'oci-provisioning
                             oci-service-type
                             (oci-extension
