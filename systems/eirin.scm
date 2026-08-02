@@ -1,0 +1,84 @@
+(define-module (schemata systems eirin)
+  #:use-module (gnu packages linux)
+  #:use-module (gnu services base)
+  #:use-module (gnu services dns)
+  #:use-module (gnu services networking)
+  #:use-module (gnu services shepherd)
+  #:use-module (gnu services sysctl)
+  #:use-module (gnu services vpn)
+  #:use-module (gnu services)
+  #:use-module (gnu)
+  #:use-module (guix)
+  #:use-module (schemata systems common))
+
+(define-public eirin
+  (operating-system
+   (inherit base-server)
+   (host-name "eirin")
+
+   (services
+    (cons* (zram-service "32G")
+           (service static-networking-service-type
+             (list (static-networking
+                    (addresses (list (network-address
+                                      (device "eth0")
+                                      (value "10.0.0.2/24"))))
+                    (routes (list (network-route
+                                   (destination "default")
+                                   (gateway "10.0.0.1"))))
+                    (requirement '())
+                    (provision '(networking))
+                    (name-servers '("10.0.0.1")))))
+           (service wireguard-service-type
+             (wireguard-configuration
+              (addresses '("10.1.0.6/24"))
+              (peers (list (wireguard-peer
+                            (name "chie.riajuu.net")
+                            (public-key "oomfQp8tJn/m+274mPnD6YpY3upog7RcoJ6IYzXPx2g=")
+                            (allowed-ips '("10.1.0.0/24"))
+                            (endpoint "chie.riajuu.net:51820")
+                            (keep-alive 25))))))
+           (service dnsmasq-service-type
+             (dnsmasq-configuration
+              (conf-file (list (local-file "eirin/dnsmasq.conf")))))
+           (simple-service 'add-extra-hosts
+                           hosts-service-type
+                           (list (host "10.0.0.1" "gateway")
+                                 (host "10.0.0.2" "eirin")))
+           ;; Avoids large packets being dropped when sent through the Wireguard interface
+           (simple-service 'set-wireguard-wg0-mtu
+                           shepherd-root-service-type
+                           (list (shepherd-service
+                                  (provision '(wireguard-wg0-mtu))
+                                  (requirement '(wireguard-wg0))
+                                  (start #~(lambda _ (invoke #$(file-append iproute "bin/ip") "link" "set" "dev" "wg0" "mtu" "1280")))
+                                  (one-shot? #t))))
+           (modify-services %server-services
+             (delete dhcpcd-service-type)
+             (sysctl-service-type
+              config => (sysctl-configuration
+                         (settings (cons* '("net.ipv4.ip_forward" . "1")
+                                          %default-sysctl-settings)))))))
+
+   (essential-services
+    (modify-services (operating-system-default-essential-services this-operating-system)
+      (hosts-service-type
+       config => (list (host "127.0.0.1" "localhost")
+                       (host "::1" "localhost")))))
+
+   (bootloader (bootloader-configuration
+                (bootloader grub-efi-bootloader)
+                (targets (list "/boot/efi"))
+                (keyboard-layout my-keyboard)))
+
+   (file-systems (cons* (file-system
+                         (mount-point "/")
+                         (device (uuid "bc6cee5e-b6b3-433e-bb95-969eef3bb88f" 'btrfs))
+                         (type "btrfs"))
+                        (file-system
+                         (mount-point "/boot/efi")
+                         (device (uuid "5DAB-4484" 'fat32))
+                         (type "vfat"))
+                        %base-file-systems))))
+
+eirin
