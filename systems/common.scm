@@ -103,15 +103,6 @@
          (modify-services %desktop-services
            (delete gdm-service-type))))
 
-(define-public %common-users
-  (cons* (user-account
-          (name "tevo")
-          (comment "Tevo")
-          (group "users")
-          (supplementary-groups '("wheel" "netdev" "audio" "video"
-                                  "kvm")))
-         %base-user-accounts))
-
 (define-public base-system
   (operating-system
     (host-name "amnesiac")
@@ -119,8 +110,6 @@
     (locale "en_US.utf8")
 
     (keyboard-layout my-keyboard)
-
-    (users %common-users)
 
     (bootloader (bootloader-configuration
                   (bootloader grub-efi-bootloader)
