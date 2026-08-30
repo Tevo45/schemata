@@ -11,7 +11,9 @@
   #:use-module (gnu home services)
   #:use-module (gnu home)
   #:use-module (gnu packages admin)
+  #:use-module (gnu packages agda)
   #:use-module (gnu packages audio)
+  #:use-module (gnu packages base)
   #:use-module (gnu packages bittorrent)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages compton)
@@ -19,11 +21,14 @@
   #:use-module (gnu packages dns)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages fcitx5)
+  #:use-module (gnu packages file)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gimp)
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages gnupg)
+  #:use-module (gnu packages gnucash)
   #:use-module (gnu packages gnustep)
+  #:use-module (gnu packages graphviz)
   #:use-module (gnu packages haskell-apps)
   #:use-module (gnu packages image-viewers)
   #:use-module (gnu packages inkscape)
@@ -36,10 +41,12 @@
   #:use-module (gnu packages ncdu)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages nicotine)
+  #:use-module (gnu packages package-management)
   #:use-module (gnu packages password-utils)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages pv)
+  #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages shellutils)
   #:use-module (gnu packages telegram)
@@ -49,10 +56,14 @@
   #:use-module (gnu packages virtualization)
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages xdisorg)
-  #:use-module (gnu packages wm)
+  #:use-module (gnu packages web)
+  #:use-module (gnu packages window-management)
+  #:use-module (gnu packages wine)
   #:use-module (gnu)
   #:use-module (nongnu packages game-client)
+  #:use-module (nongnu packages k8s)
   #:use-module (nongnu packages mozilla)
+  #:use-module (nongnu packages wine)
   #:use-module (schemata home services emacs)
   #:use-module (schemata home services fcitx5)
   #:use-module (schemata home services niri)
@@ -69,31 +80,39 @@ export PATH=/run/setuid-programs:$PATH")
 
 (define-public home-config
   (home-environment
-   (packages (list foot fuzzel swww
+   (packages (list foot fuzzel awww
                    fcitx5-configtool
                    hicolor-icon-theme adwaita-icon-theme gnome-themes-extra
-                   nsxiv spacefm
+                   nsxiv ;; spacefm
                    pfetch tree
-                   git fossil darcs htop rlwrap ncurses ncdu p7zip direnv
+                   git fossil ;; darcs
+                   htop rlwrap ncurses ncdu p7zip direnv
                    (list isc-bind "utils")
-                   pv curl
+                   pv jq curl file gnupg pinentry-gtk2 graphviz
                    brightnessctl playerctl
                    sbcl
+                   emacs-agda2-mode     ; bleh
                    lxappearance
                    zathura zathura-ps zathura-pdf-poppler zathura-djvu zathura-cb
                    telegram-desktop
                    keepassxc pavucontrol piper mpv ;; deadbeef
                    strawberry picard
-                   audacity
+                   audacity obs
                    krita gimp inkscape
+                   gnucash (list gnucash "doc")
+                   qtwayland
                    qemu
-                   (list transmission "gui") ;; nicotine+
-                   firefox steam
+                   (list transmission "gui") nicotine+
+                   wine winetricks libiconv
+                   firefox steam ;; discord
                    ;; TODO create multiple profiles with the appropriate Java versions such that I
                    ;; can simply point Prism Launcher to, say, ~/var/java/<version>/bin/java as
                    ;; appropriate.
-                   openjdk21
-                   prismlauncher))
+                   openjdk17
+                   prismlauncher
+                   kubectl k9s
+                   flatpak
+                   toys))
    (services (cons* (service home-pipewire-service-type)
                     (service home-dbus-service-type)
                     (service home-niri-service-type)
