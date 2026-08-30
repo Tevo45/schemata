@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 5s
+
+  external_labels:
+    monitor: eirin
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: node
+    static_configs:
+      - targets:
+          - "eirin.riajuu.net:9100"
+          - "kuroneko.riajuu.net:9100"
+          - "tenshi.riajuu.net:9100"
+          - "remilia.riajuu.net:9100"
+          - "himawari.riajuu.net:9100"
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "([^:]+)(:\\d+)?"
+        target_label: hostname
+        replacement: "${1}"

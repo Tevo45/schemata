@@ -1,10 +1,17 @@
 (define-module (schemata systems eirin)
+  #:use-module (gnu packages admin)
   #:use-module (gnu packages linux)
   #:use-module (gnu services base)
+  #:use-module (gnu services containers)
   #:use-module (gnu services dns)
+  #:use-module (gnu services file-sharing)
+  #:use-module (gnu services monitoring)
   #:use-module (gnu services networking)
+  #:use-module (gnu services nfs)
+  #:use-module (gnu services samba)
   #:use-module (gnu services shepherd)
   #:use-module (gnu services sysctl)
+  #:use-module (gnu services virtualization)
   #:use-module (gnu services vpn)
   #:use-module (gnu services)
   #:use-module (gnu)
@@ -16,19 +23,44 @@
    (inherit base-server)
    (host-name "eirin")
 
+   (users (cons* (user-account
+                  (name "tevo")
+                  (comment "Tevo")
+                  (group "users")
+                  (supplementary-groups '("wheel" "netdev" "audio" "video"
+                                          "kvm" "docker" "libvirt" "transmission")))
+
+                 (user-account
+                  (name "gmc")
+                  (comment "Giovanni")
+                  (group "users")
+                  (supplementary-groups '("wheel" "netdev" "audio"
+                                          "video" "kvm" "docker" "libvirt"
+                                          "transmission")))
+
+                 %base-user-accounts))
+
    (services
     (cons* (zram-service "32G")
            (service static-networking-service-type
              (list (static-networking
+                    (links (list (network-link
+                                  (name "br0")
+                                  (type 'bridge)
+                                  (arguments '()))
+                                 (network-link
+                                  (mac-address "0a:e0:af:a0:0b:4e")
+                                  (arguments '((master . "br0")
+                                               (up . #t))))))
                     (addresses (list (network-address
-                                      (device "eth0")
+                                      (device "br0")
                                       (value "10.0.0.2/24"))))
                     (routes (list (network-route
                                    (destination "default")
                                    (gateway "10.0.0.1"))))
-                    (requirement '())
+                    (requirement '(udev))
                     (provision '(networking))
-                    (name-servers '("10.0.0.1")))))
+                    (name-servers '("127.0.0.1")))))
            (service wireguard-service-type
              (wireguard-configuration
               (addresses '("10.1.0.6/24"))
@@ -41,10 +73,52 @@
            (service dnsmasq-service-type
              (dnsmasq-configuration
               (conf-file (list (local-file "eirin/dnsmasq.conf")))))
+           (service virtlog-service-type)
+           (service libvirt-service-type
+             (libvirt-configuration
+              (mdns-adv? #t)
+              (mdns-name "eirin")))
+           (service transmission-daemon-service-type
+             (transmission-daemon-configuration
+              (rpc-whitelist-enabled? #t)
+              (rpc-whitelist (list "127.0.0.1" "::1" "10.0.0.*"))
+              (rpc-host-whitelist-enabled? #f)
+              (download-dir "/capsule/@transmission")
+              (umask 002)))
+           (service samba-service-type
+             (samba-configuration
+              (enable-smbd? #t)
+              (enable-nmbd? #t)
+              (config-file (local-file "eirin/samba.conf"))))
+           (service nfs-service-type
+             (nfs-configuration
+              (nfs-versions '("4.2" "4.1" "4.0" "3"))
+              (exports '(("/capsule" "10.0.0.0/24(rw)")))
+              (nfsd-udp? #t)))
+           (simple-service 'oci-provisioning
+                           oci-service-type
+                           (oci-extension
+                            (volumes (list (oci-volume-configuration
+                                            (name "prometheus"))
+                                           (oci-volume-configuration
+                                            (name "grafana"))))
+                            (containers (list (oci-container-configuration
+                                               (image "prom/prometheus")
+                                               (volumes `(("prometheus-data" . "/prometheus")
+                                                          (,(local-file "eirin/prometheus.yml") . "/etc/prometheus/prometheus.yml")))
+                                               (network "host")
+                                               (provision "prometheus"))
+                                              (oci-container-configuration
+                                               (image "grafana/grafana")
+                                               (volumes `(("grafana" . "/var/lib/grafana")))
+                                               (network "host")
+                                               (provision "grafana"))))))
+           (service prometheus-node-exporter-service-type)
            (simple-service 'add-extra-hosts
                            hosts-service-type
-                           (list (host "10.0.0.1" "gateway")
-                                 (host "10.0.0.2" "eirin")))
+                           (list (host "10.0.0.1" "kuroneko")
+                                 (host "10.0.0.2" "eirin")
+                                 (host "10.0.0.3" "shironeko")))
            ;; Avoids large packets being dropped when sent through the Wireguard interface
            (simple-service 'set-wireguard-wg0-mtu
                            shepherd-root-service-type
@@ -71,10 +145,20 @@
                 (targets (list "/boot/efi"))
                 (keyboard-layout my-keyboard)))
 
+   (kernel-arguments (cons* "modprobe.blacklist=nouveau" %default-kernel-arguments))
+
+   (packages (cons* netcat %base-packages)) ; for libvirtd
+
    (file-systems (cons* (file-system
                          (mount-point "/")
                          (device (uuid "bc6cee5e-b6b3-433e-bb95-969eef3bb88f" 'btrfs))
-                         (type "btrfs"))
+                         (type "btrfs")
+                         (options (alist->file-system-options `(("compress-force" . "zstd")))))
+                        (file-system
+                         (mount-point "/capsule")
+                         (device (file-system-label "capsule"))
+                         (type "btrfs")
+                         (options (alist->file-system-options `(("compress-force" . "zstd")))))
                         (file-system
                          (mount-point "/boot/efi")
                          (device (uuid "5DAB-4484" 'fat32))
