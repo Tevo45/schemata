@@ -73,6 +73,11 @@
            (service dnsmasq-service-type
              (dnsmasq-configuration
               (conf-file (list (local-file "eirin/dnsmasq.conf")))))
+           (service unbound-service-type
+             (unbound-configuration
+              (server (unbound-server
+                       (interface '("127.0.0.1"))
+                       (extra-options '((port . 5353)))))))
            (service virtlog-service-type)
            (service libvirt-service-type
              (libvirt-configuration
