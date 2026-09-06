@@ -101,7 +101,7 @@ export PATH=/run/setuid-programs:$PATH")
                    krita gimp inkscape
                    gnucash (list gnucash "doc")
                    qtwayland
-                   qemu
+                   qemu virt-manager
                    (list transmission "gui") nicotine+
                    wine winetricks libiconv
                    firefox steam ;; discord
