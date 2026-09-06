@@ -64,15 +64,6 @@
                     (requirement '(udev))
                     (provision '(networking))
                     (name-servers '("127.0.0.1")))))
-           (service wireguard-service-type
-             (wireguard-configuration
-              (addresses '("10.1.0.6/24"))
-              (peers (list (wireguard-peer
-                            (name "chie.riajuu.net")
-                            (public-key "oomfQp8tJn/m+274mPnD6YpY3upog7RcoJ6IYzXPx2g=")
-                            (allowed-ips '("10.1.0.0/24"))
-                            (endpoint "chie.riajuu.net:51820")
-                            (keep-alive 25))))))
            (service dnsmasq-service-type
              (dnsmasq-configuration
               (conf-file (list (local-file "eirin/dnsmasq.conf")))))
@@ -126,15 +117,9 @@
                            hosts-service-type
                            (list (host "10.0.0.1" "kuroneko")
                                  (host "10.0.0.2" "eirin")
-                                 (host "10.0.0.3" "shironeko")))
-           ;; Avoids large packets being dropped when sent through the Wireguard interface
-           (simple-service 'set-wireguard-wg0-mtu
-                           shepherd-root-service-type
-                           (list (shepherd-service
-                                  (provision '(wireguard-wg0-mtu))
-                                  (requirement '(wireguard-wg0))
-                                  (start #~(lambda _ (invoke #$(file-append iproute "bin/ip") "link" "set" "dev" "wg0" "mtu" "1280")))
-                                  (one-shot? #t))))
+                                 (host "10.0.0.3" "shironeko")
+
+                                 (host "10.1.0.2" "chie")))
            (modify-services %server-services
              (delete dhcpcd-service-type)
              (sysctl-service-type
