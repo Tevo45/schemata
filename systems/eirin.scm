@@ -54,7 +54,10 @@
                                                (up . #t))))))
                     (addresses (list (network-address
                                       (device "br0")
-                                      (value "10.0.0.2/24"))))
+                                      (value "10.0.0.2/24"))
+                                     (network-address
+                                      (device "br0")
+                                      (value "fd00:dead:cafe::2/64"))))
                     (routes (list (network-route
                                    (destination "default")
                                    (gateway "10.0.0.1"))))
