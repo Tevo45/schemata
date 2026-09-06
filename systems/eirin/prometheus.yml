@@ -17,6 +17,7 @@ scrape_configs:
           - "tenshi.riajuu.net:9100"
           - "remilia.riajuu.net:9100"
           - "himawari.riajuu.net:9100"
+          - "chie.riajuu.net:9100"
     relabel_configs:
       - source_labels: [__address__]
         regex: "([^:]+)(:\\d+)?"

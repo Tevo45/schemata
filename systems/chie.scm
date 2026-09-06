@@ -1,46 +1,74 @@
 (define-module (schemata systems chie)
   #:use-module (gnu)
+  #:use-module (gnu packages linux)
+  #:use-module (gnu services containers)
+  #:use-module (gnu services cups)
+  #:use-module (gnu services desktop)
+  #:use-module (gnu services dns)
+  #:use-module (gnu services messaging)
+  #:use-module (gnu services monitoring)
+  #:use-module (gnu services networking)
+  #:use-module (gnu services shepherd)
+  #:use-module (gnu services ssh)
+  #:use-module (gnu services sysctl)
+  #:use-module (gnu services vpn)
+  #:use-module (gnu services xorg)
   #:use-module (schemata systems common))
-
-(use-service-modules containers cups desktop networking ssh sysctl vpn xorg)
 
 (define-public chie
   (operating-system
     (inherit base-server)
     (host-name "chie")
 
+    (users (cons* (user-account
+                   (name "tevo")
+                   (comment "Tevo")
+                   (group "users")
+                   (supplementary-groups '("wheel" "netdev" "audio" "video" "kvm" "docker")))
+
+                  %base-user-accounts))
+
     (services
      (cons* (zram-service "2G")
             (service wireguard-service-type
               (wireguard-configuration
-                (addresses '("10.1.0.4/32"))
+                (addresses '("10.1.0.2/32" "fd00:dead:cafe:ffff::2/128"))
                 (peers (list (wireguard-peer
-                               (name "tenshi.riajuu.net")
-                               (public-key "6fDmgPMOM6Vqva6zsh8/MNwG35ykJEAGKsgY1PCr8lc=")
-                               (allowed-ips '("10.1.0.3/32")))
-                             (wireguard-peer
-                               (name "gmc.riajuu.net")
-                               (public-key "RhN2suc5Fu1MWk1Qe/szN0PQaZgpC2O5BCKXEoqaHmI=")
-                               (allowed-ips '("10.1.0.5/32")))
-                             (wireguard-peer
-                               (name "eirin.riajuu.net")
-                               (public-key "8+4olqRgVgdPxZCjFYanFnSv766Z/IXFRUxc9aA4e3U=")
-                               (allowed-ips '("10.1.0.6/32")))))))
-            (simple-service 'oci-provisioning
-                            oci-service-type
-                            (oci-extension
-                             (containers (list (oci-container-configuration
-                                                 (image "prom/prometheus")
-                                                 (network "host")
-                                                 (ports '(("9090" . "9090"))))
-                                               (oci-container-configuration
-                                                 (image "grafana/grafana")
-                                                 (network "host")
-                                                 (volumes '("/var/lib/grafana:/var/lib/grafana")))))))
+                               (name "kuroneko.riajuu.net")
+                               (public-key "wRMf3MGhD5PH+vNvC8CVIYYeaq8aZRQ555p1AvWIagM=")
+                               (allowed-ips '("10.1.0.1/32" "10.0.0.0/24"
+                                              "fd00:dead:cafe:ffff::1/128" "fd00:dead:cafe::/64")))))))
+            (simple-service 'set-wireguard-wg0-mtu
+                           shepherd-root-service-type
+                           (list (shepherd-service
+                                  (provision '(wireguard-wg0-mtu))
+                                  (requirement '(wireguard-wg0))
+                                  (start #~(lambda _ (invoke #$(file-append iproute "bin/ip") "link" "set" "dev" "wg0" "mtu" "1280")))
+                                  (one-shot? #t))))
             (service nftables-service-type
               (nftables-configuration
                 (ruleset (local-file "chie/nftables.conf"))))
+            (service unbound-service-type
+              (unbound-configuration
+               (server (unbound-server
+                        (interface '("127.0.0.1"))
+                        (extra-options '((private-domain . "riajuu.net")
+                                         (domain-insecure . "riajuu.net")))))
+               (forward-zone (list (unbound-zone
+                                    (name "riajuu.net.")
+                                    (forward-addr '("10.0.0.2"))
+                                    (extra-options '((forward-first . "yes"))))))))
+            (service prometheus-node-exporter-service-type)
             (modify-services %server-services
+              (dhcpcd-service-type
+               config => (dhcpcd-configuration
+                          (inherit config)
+                          (no-option '("nd_rdnss"
+                                       "domain_name_servers"
+                                       "dhcp6_name_servers"
+                                       "domain_name"
+                                       "domain_search"))
+                          (static '("domain_name_servers=127.0.0.1"))))
               (sysctl-service-type
                config => (sysctl-configuration
                            (settings (cons* '("net.ipv4.ip_forward" . "1")
