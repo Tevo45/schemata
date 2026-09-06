@@ -1,10 +1,11 @@
 (define-module (schemata systems eirin)
   #:use-module (gnu packages admin)
-  #:use-module (gnu packages linux)
   #:use-module (gnu services base)
   #:use-module (gnu services containers)
+  #:use-module (gnu packages databases)
   #:use-module (gnu services dns)
   #:use-module (gnu services file-sharing)
+  #:use-module (gnu packages linux)
   #:use-module (gnu services monitoring)
   #:use-module (gnu services networking)
   #:use-module (gnu services nfs)
@@ -13,6 +14,7 @@
   #:use-module (gnu services sysctl)
   #:use-module (gnu services virtualization)
   #:use-module (gnu services vpn)
+  #:use-module (gnu services web)
   #:use-module (gnu services)
   #:use-module (gnu)
   #:use-module (guix)
@@ -94,6 +96,32 @@
               (nfs-versions '("4.2" "4.1" "4.0" "3"))
               (exports '(("/capsule" "10.0.0.0/24(rw)")))
               (nfsd-udp? #t)))
+           (service nginx-service-type
+             (nginx-configuration
+              (extra-content (string-append "map $http_upgrade $connection_upgrade {"
+                                            "  default upgrade;"
+                                            "  '' close;"
+                                            "}"))
+              (server-blocks (let ((local-proxy (lambda (subdomain locations)
+                                                  (nginx-server-configuration
+                                                   (listen (list (string-append subdomain ".riajuu.net:80")))
+                                                   (server-name (list (string-append subdomain ".riajuu.net")))
+                                                   (locations locations))))
+                                   (passthrough (lambda (target)
+                                                  (nginx-location-configuration
+                                                   (uri "/")
+                                                   (body (list "proxy_set_header Host $host;"
+                                                               (string-append "proxy_pass " target ";")))))))
+                               (list (local-proxy "torrent" (list (passthrough "http://eirin.riajuu.net:9091")))
+                                     (local-proxy "metrics" (list (passthrough "http://eirin.riajuu.net:9090")))
+                                     (local-proxy "o11y"    (list (passthrough "http://eirin.riajuu.net:3000")
+                                                                  (nginx-location-configuration
+                                                                   (uri "/api/live")
+                                                                   (body (list "proxy_http_version 1.1;"
+                                                                               "proxy_set_header Upgrade $http_upgrade;"
+                                                                               "proxy_set_header Connection $connection_upgrade;"
+                                                                               "proxy_set_header Host $host;"
+                                                                               "proxy_pass http://eirin.riajuu.net:3000;"))))))))))
            (simple-service 'oci-provisioning
                            oci-service-type
                            (oci-extension
@@ -109,7 +137,8 @@
                                                (provision "prometheus"))
                                               (oci-container-configuration
                                                (image "grafana/grafana")
-                                               (volumes `(("grafana" . "/var/lib/grafana")))
+                                               (volumes `(("grafana" . "/var/lib/grafana")
+                                                          (,(local-file "eirin/grafana.ini") . "/etc/grafana/grafana.ini")))
                                                (network "host")
                                                (provision "grafana"))))))
            (service prometheus-node-exporter-service-type)
