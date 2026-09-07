@@ -100,21 +100,13 @@
 
    (services (cons* (zram-service "16G")
                     (service nix-service-type)
-                    (simple-service 'home-network-online shepherd-root-service-type
+                    (simple-service 'home-network-online?
+                                    shepherd-root-service-type
                                     (list (shepherd-service
                                            (requirement '(networking))
                                            (provision '(home-network-online))
                                            (documentation "Wait for the network to come up, and check whether this is my home network.")
-                                           (start #~(lambda _
-                                                     (let loop ((attempts 30))
-                                                       (let ((result (system "/run/setuid-programs/ping -qc1 -W1 eirin.riajuu.net")))
-                                                         (cond ((zero? (status:exit-val result)))
-                                                               ((positive? attempts)
-                                                                (sleep 1)
-                                                                (loop (- attempts 1)))
-                                                               (else
-                                                                (format (current-error-port) "Eirin failed to respond, assuming this is not the home network.")
-                                                                #f)))))))))
+                                           (start (make-host-poller 30 "eirin.riajuu.net")))))
                     (service samba-service-type
                       (samba-configuration
                        (enable-smbd? #t)
@@ -130,11 +122,11 @@
                                        (user "root")
                                        (program (file-append inetutils "/libexec/telnetd")))))))
                     (service prometheus-node-exporter-service-type)
-                    (simple-service
-                     'nonguix-substitutes guix-service-type
-                     (guix-extension
-                      (authorized-keys (list (local-file "./non-guix.pub")))
-                      (substitute-urls (list "https://substitutes.nonguix.org"))))
+                    (simple-service 'nonguix-substitutes
+                                    guix-service-type
+                                    (guix-extension
+                                     (authorized-keys (list (local-file "./non-guix.pub")))
+                                     (substitute-urls (list "https://substitutes.nonguix.org"))))
                     (modify-services %workstation-services
                       (delete console-font-service-type))))))
 
