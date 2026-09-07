@@ -1,0 +1,4 @@
+EnableGravatar = true
+
+[Prometheus]
+Enabled = true

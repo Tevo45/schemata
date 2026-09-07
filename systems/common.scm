@@ -63,6 +63,21 @@
       (compression-algorithm 'zstd)
       (priority 32767))))
 
+(define-public (make-host-poller timeout host)
+  #~(lambda _
+      (define (poll-for seconds ready?)
+        (let loop ((attempts 30))
+          (cond ((ready?))
+                ((positive? attempts)
+                 (sleep 1)
+                 (loop (- attempts 1)))
+                (else #f))))
+
+      (define (is-up? host)
+        (zero? (status:exit-val (system* "/run/setuid-programs/ping" "-qc1" "-W1" host))))
+
+      (poll-for #$timeout (lambda () (is-up? #$host)))))
+
 (define-public %guix-moe-service
   (simple-service
    'guix-moe guix-service-type
