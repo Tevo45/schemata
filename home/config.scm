@@ -34,6 +34,7 @@
   #:use-module (gnu packages inkscape)
   #:use-module (gnu packages java)
   #:use-module (gnu packages kde-graphics)
+  #:use-module (gnu packages libreoffice)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lisp)
   #:use-module (gnu packages lxde)
@@ -76,7 +77,8 @@ eval \"$(guix package --search-paths \\
               -p $HOME/.guix-profile \\
               -p /run/current-system/profile)\"
 
-export PATH=/run/setuid-programs:$PATH")
+# Why can't I export this through home-environment-variables-service-type?
+export PATH=$HOME/bin:/run/setuid-programs:$PATH")
 
 (define-public home-config
   (home-environment
@@ -99,6 +101,7 @@ export PATH=/run/setuid-programs:$PATH")
                    strawberry picard
                    audacity obs
                    krita gimp inkscape
+                   libreoffice
                    gnucash (list gnucash "doc")
                    qtwayland
                    qemu virt-manager
@@ -138,8 +141,7 @@ export PATH=/run/setuid-programs:$PATH")
                        (wayland? #t)))
                     (simple-service 'my-environment-variables-service
                                     home-environment-variables-service-type
-                                    '(("GUIX_PACKAGE_PATH" . "$HOME/src/guixisms")
-                                      ("PATH" . "$HOME/bin:$PATH")))
+                                    '(("GUIX_PACKAGE_PATH" . "$HOME/src/guixisms")))
                     (service home-xdg-base-directories-service-type
                       (home-xdg-base-directories-configuration
                        (cache-home  "$HOME/tmp/cache")
