@@ -58,7 +58,7 @@ EndSection
   (operating-system
    (inherit base-workstation)
    (host-name "alice")
-   
+
    (bootloader (bootloader-configuration
                 (bootloader grub-bootloader)
                 (targets '("/dev/sda"))
@@ -90,11 +90,11 @@ EndSection
 
    (packages (cons* windowmaker wmclock wmamixer
                     lxappearance
-                    jjachemich-vlm
+                    linux-vlm
                     emacs-gtk2 sx
                     mist-redmond-green old-gnome2-icon-theme
                     gtk-theme-raleigh hicolor-icon-theme
-                    pavucontrol arandr spacefm-gtk2 mpv hexchat
+                    pavucontrol arandr mpv hexchat ;; spacefm-gtk2
                     (filter (lambda (pkg) (not (eq? pkg emacs)))
                             %workstation-packages)))
 
