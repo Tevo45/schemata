@@ -18,12 +18,3 @@
     (modify-inputs (package-inputs emacs)
       (delete gtk+)
       (prepend gtk+-2)))))
-
-(define-public spacefm-gtk2
-  (package
-   (inherit spacefm)
-   (name "spacefm-gtk2")
-   (inputs
-    (modify-inputs (package-inputs spacefm)
-      (delete gtk+)
-      (prepend gtk+-2)))))
