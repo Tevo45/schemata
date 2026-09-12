@@ -7,7 +7,7 @@
   #:use-module (guix))
 
 (use-package-modules admin file-systems linux)
-(use-service-modules nix xorg vpn samba networking linux shepherd desktop monitoring)
+(use-service-modules nix xorg vpn samba networking linux shepherd desktop monitoring nfs)
 
 (define-public tenshi
   (operating-system
@@ -114,13 +114,31 @@
                        (config-file (local-file "tenshi/samba.conf"))))
                     (service inetd-service-type
                       (inetd-configuration
-                       (entries (list (inetd-entry
-                                       (name "telnet")
-                                       (socket-type 'stream)
-                                       (protocol "tcp")
-                                       (wait? #f)
-                                       (user "root")
-                                       (program (file-append inetutils "/libexec/telnetd")))))))
+                       (entries (let ((stream-and-dgram
+                                       (lambda (service)
+                                         (map (lambda (type protocol)
+                                                (inetd-entry
+                                                 (name service)
+                                                 (socket-type type)
+                                                 (protocol protocol)
+                                                 (wait? #f)
+                                                 (user "nobody")))
+                                              '(stream dgram)
+                                              '("tcp" "udp")))))
+                                  (append (stream-and-dgram "daytime")
+                                          (stream-and-dgram "time")
+                                          (list (inetd-entry
+                                                 (name "telnet")
+                                                 (socket-type 'stream)
+                                                 (protocol "tcp")
+                                                 (wait? #f)
+                                                 (user "root")
+                                                 (program (file-append inetutils "/libexec/telnetd")))))))))
+                    (service rpcbind-service-type)
+                    (simple-service 'vlm-hosts
+                                    hosts-service-type
+                                    (list (host "10.0.1.1" "toori")
+                                          (host "10.0.1.2" "nue")))
                     (service prometheus-node-exporter-service-type)
                     (simple-service 'nonguix-substitutes
                                     guix-service-type
