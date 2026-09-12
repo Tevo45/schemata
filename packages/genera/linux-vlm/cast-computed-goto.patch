@@ -1,0 +1,35 @@
+From 1e009e444c397f1f80f0f5388116850bc9ccf0ae Mon Sep 17 00:00:00 2001
+From: Estevan Castilho <tevo@riajuu.net>
+Date: Wed, 19 Feb 2025 20:19:14 +0000
+Subject: [PATCH 2/2] Cast computed goto addresses to a pointer before jumping
+
+Fixes build on GCC 12+
+---
+ stub/process.lisp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/stub/process.lisp b/stub/process.lisp
+index 8853952..ceed490 100644
+--- a/stub/process.lisp
++++ b/stub/process.lisp
+@@ -1556,7 +1556,7 @@
+ 
+ 	(JMP
+ 	 (check-comment arg4)
+-	 (format destination "    goto *~A; /* jmp */~%"
++	 (format destination "    goto *(void*)~A; /* jmp */~%"
+ 		 (fixarg arg2)))
+ 
+ 	(JSR
+@@ -2159,7 +2159,7 @@
+ 
+ 	(RET
+ 	 (if (eq arg1 'zero)
+-	     (format destination "  goto *~A; /* ret */~%" (fixarg arg2))
++	     (format destination "  goto *(void*)~A; /* ret */~%" (fixarg arg2))
+ 	   (format t "*** RET w/arg1")))
+ 
+ 	(TAGTYPE
+-- 
+2.54.0
+

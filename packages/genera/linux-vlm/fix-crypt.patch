@@ -7,7 +7,7 @@ index 13107c9..006e38c 100644
  AC_CHECK_LIB([c], [fprintf],[],
  		    [AC_MSG_ERROR([you need libc to compile the vlm])])
 -AC_CHECK_LIB([crypt], [encrypt],[],
-+AC_CHECK_LIB([crypt], [crypt],[],
++AC_CHECK_LIB([xcrypt], [crypt],[],
  		    [AC_MSG_ERROR([you need libcrypt to compile the vlm])])
  AC_CHECK_LIB([dl], [dlopen],[],
  		    [AC_MSG_ERROR([you need libdl to compile the vlm])])
