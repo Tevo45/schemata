@@ -212,7 +212,12 @@
                                  (host "10.0.0.2" "eirin")
                                  (host "10.0.0.3" "shironeko")
 
-                                 (host "10.1.0.2" "chie")))
+                                 (host "fd00:dead:cafe::1" "kuroneko")
+                                 (host "fd00:dead:cafe::2" "eirin")
+
+                                 (host "10.1.0.2" "chie")
+
+                                 (host "fd00:dead:cafe:ffff::2" "chie")))
            (simple-service 'remilia-online
                            shepherd-root-service-type
                            (list (shepherd-service
