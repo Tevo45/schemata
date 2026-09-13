@@ -216,8 +216,10 @@
                                  (host "fd00:dead:cafe::2" "eirin")
 
                                  (host "10.1.0.2" "chie")
+                                 (host "10.1.0.3" "hana")
 
-                                 (host "fd00:dead:cafe:ffff::2" "chie")))
+                                 (host "fd00:dead:cafe:ffff::2" "chie")
+                                 (host "fd00:dead:cafe:ffff::3" "hana")))
            (simple-service 'remilia-online
                            shepherd-root-service-type
                            (list (shepherd-service
