@@ -34,10 +34,20 @@
               (wireguard-configuration
                 (addresses '("10.1.0.2/32" "fd00:dead:cafe:ffff::2/128"))
                 (peers (list (wireguard-peer
-                               (name "kuroneko.riajuu.net")
-                               (public-key "wRMf3MGhD5PH+vNvC8CVIYYeaq8aZRQ555p1AvWIagM=")
-                               (allowed-ips '("10.1.0.1/32" "10.0.0.0/24"
-                                              "fd00:dead:cafe:ffff::1/128" "fd00:dead:cafe::/64")))))))
+                              (name "kuroneko.riajuu.net")
+                              (public-key "wRMf3MGhD5PH+vNvC8CVIYYeaq8aZRQ555p1AvWIagM=")
+                              (allowed-ips '("10.1.0.1/32" "10.0.0.0/24"
+                                             "fd00:dead:cafe:ffff::1/128" "fd00:dead:cafe::/64")))
+                             (wireguard-peer
+                              (name "hana.riajuu.net")
+                              (public-key "7Iag6g3J5G/mdT+LwCAEol+s0asvt6uDXvWRnV+McWM=")
+                              (allowed-ips '("10.1.0.3/32"
+                                             "fd00:dead:cafe:ffff::3/128")))
+                             (wireguard-peer
+                              (name "shizuka.riajuu.net")
+                              (public-key "rW4ma7tHvsstZa6u9MnLlNLKJyRAJDj9nf+VkSS7a1s=")
+                              (allowed-ips '("10.1.0.4/32"
+                                             "fd00:dead:cafe:ffff::4/128")))))))
             (simple-service 'set-wireguard-wg0-mtu
                            shepherd-root-service-type
                            (list (shepherd-service
@@ -71,7 +81,8 @@
                           (static '("domain_name_servers=127.0.0.1"))))
               (sysctl-service-type
                config => (sysctl-configuration
-                           (settings (cons* '("net.ipv4.ip_forward" . "1")
+                          (settings (cons* '("net.ipv4.ip_forward" . "1")
+                                           '("net.ipv6.conf.all.forwarding" . "1")
                                             %default-sysctl-settings)))))))
 
     (bootloader (bootloader-configuration
