@@ -4,8 +4,11 @@
   #:use-module (gnu packages docker)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages nfs)
+  #:use-module (gnu services avahi)
   #:use-module (gnu services base)
   #:use-module (gnu services containers)
+  #:use-module (gnu services cuirass)
+  #:use-module (gnu services databases)
   #:use-module (gnu services dns)
   #:use-module (gnu services file-sharing)
   #:use-module (gnu services monitoring)
@@ -133,11 +136,36 @@
                                                                "proxy_set_header Upgrade $http_upgrade;"
                                                                "proxy_set_header Connection $connection_upgrade;"
                                                                (string-append "proxy_pass " target ";")))))))
-                               (list (local-proxy "torrent"  (list (passthrough "http://eirin.riajuu.net:9091")))
-                                     (local-proxy "soulseek" (list (passthrough "http://eirin.riajuu.net:5030")))
-                                     (local-proxy "radio"    (list (passthrough "http://eirin.riajuu.net:4533")))
-                                     (local-proxy "metrics"  (list (passthrough "http://eirin.riajuu.net:9090")))
-                                     (local-proxy "o11y"     (list (passthrough "http://eirin.riajuu.net:3000"))))))))
+                               (list (local-proxy "torrent"     (list (passthrough "http://eirin.riajuu.net:9091")))
+                                     (local-proxy "soulseek"    (list (passthrough "http://eirin.riajuu.net:5030")))
+                                     (local-proxy "radio"       (list (passthrough "http://eirin.riajuu.net:4533")))
+                                     (local-proxy "metrics"     (list (passthrough "http://eirin.riajuu.net:9090")))
+                                     (local-proxy "o11y"        (list (passthrough "http://eirin.riajuu.net:3000")))
+                                     (local-proxy "builds"      (list (passthrough "http://eirin.riajuu.net:8081")))
+                                     (local-proxy "substitutes" (list (passthrough "http://eirin.riajuu.net:2785"))))))))
+           (service cuirass-service-type
+             (cuirass-configuration
+              (host "eirin.riajuu.net")
+              (remote-server (cuirass-remote-server-configuration))
+              (specifications #~(list (specification
+                                       (name 'schemata)
+                                       (build '(channels schemata))
+                                       (channels (cons* (channel
+                                                         (name 'schemata)
+                                                         (url "https://git.sr.ht/~tevo/schemata"))
+                                                        %default-channels)))))))
+           (service cuirass-remote-worker-service-type
+             (cuirass-remote-worker-configuration))
+           (service postgresql-service-type
+             (postgresql-configuration
+              (postgresql postgresql-17)))
+           (service avahi-service-type)
+           (service guix-publish-service-type
+             (guix-publish-configuration
+              (host "eirin.riajuu.net")
+              (port 2785)
+              (advertise? #t)
+              (cache "/var/cache/guix-publish")))
            (simple-service 'oci-provisioning
                            oci-service-type
                            (oci-extension
