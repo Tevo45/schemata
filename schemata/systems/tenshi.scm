@@ -7,7 +7,7 @@
   #:use-module (guix))
 
 (use-package-modules admin file-systems linux)
-(use-service-modules nix xorg vpn samba networking linux shepherd desktop monitoring nfs)
+(use-service-modules nix xorg vpn samba networking linux shepherd desktop monitoring nfs cuirass)
 
 (define-public tenshi
   (operating-system
@@ -140,6 +140,13 @@
                                     (list (host "10.0.1.1" "toori")
                                           (host "10.0.1.2" "nue")))
                     (service prometheus-node-exporter-service-type)
+                    (service cuirass-remote-worker-service-type
+                      (cuirass-remote-worker-configuration))
+                    (simple-service 'eirin-substitutes
+                                    guix-service-type
+                                    (guix-extension
+                                     (authorized-keys (list (local-file "./eirin.pub")))
+                                     (substitute-urls (list "http://substitutes.riajuu.net"))))
                     (simple-service 'nonguix-substitutes
                                     guix-service-type
                                     (guix-extension
