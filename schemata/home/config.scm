@@ -56,6 +56,7 @@
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages video)
   #:use-module (gnu packages virtualization)
+  #:use-module (gnu packages vnc)
   #:use-module (gnu packages web)
   #:use-module (gnu packages window-management)
   #:use-module (gnu packages wine)
@@ -114,6 +115,7 @@ export PATH=$HOME/bin:/run/setuid-programs:$PATH")
                    openjdk17
                    prismlauncher
                    kubectl k9s
+                   remmina
                    flatpak
                    toys))
    (services (cons* (service home-pipewire-service-type)
