@@ -141,7 +141,7 @@ export PATH=$HOME/bin:/run/setuid-programs:$PATH")
                        (wayland? #t)))
                     (simple-service 'my-environment-variables-service
                                     home-environment-variables-service-type
-                                    '(("GUIX_PACKAGE_PATH" . "$HOME/src/guixisms")))
+                                    '(("GUIX_PACKAGE_PATH" . "$HOME/src/guixisms/schemata")))
                     (service home-xdg-base-directories-service-type
                       (home-xdg-base-directories-configuration
                        (cache-home  "$HOME/tmp/cache")
@@ -170,7 +170,7 @@ export PATH=$HOME/bin:/run/setuid-programs:$PATH")
                       `(("xdg-desktop-portal/portals.conf" ,(local-file "portals.conf"))))
                     (service home-dotfiles-service-type
                       (home-dotfiles-configuration
-                       (directories '("../../../dotfiles"))
+                       (directories '("../../../../dotfiles"))
                        (layout 'stow)
                        (packages '("git" "sh" "niri" "foot" "fuzzel" "well-hinted"))
                        (excluded '("after.sh"))))
