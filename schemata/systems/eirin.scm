@@ -6,6 +6,7 @@
   #:use-module (gnu packages nfs)
   #:use-module (gnu services avahi)
   #:use-module (gnu services base)
+  #:use-module (gnu services cgit)
   #:use-module (gnu services containers)
   #:use-module (gnu services cuirass)
   #:use-module (gnu services databases)
@@ -17,6 +18,7 @@
   #:use-module (gnu services samba)
   #:use-module (gnu services shepherd)
   #:use-module (gnu services sysctl)
+  #:use-module (gnu services version-control)
   #:use-module (gnu services virtualization)
   #:use-module (gnu services vpn)
   #:use-module (gnu services web)
@@ -162,10 +164,39 @@
            (service avahi-service-type)
            (service guix-publish-service-type
              (guix-publish-configuration
-              (host "eirin.riajuu.net")
-              (port 2785)
-              (advertise? #t)
-              (cache "/var/cache/guix-publish")))
+               (host "eirin.riajuu.net")
+               (port 2785)
+               (advertise? #t)
+               (cache "/var/cache/guix-publish")))
+           (service gitolite-service-type
+             (gitolite-configuration
+               (rc-file (gitolite-rc-file
+                          (umask #o0020)
+                          (git-config-keys "gitweb\\.(owner|description|category)")))
+               (git-config (gitolite-git-configuration
+                             (name "Nanashi")
+                             (email "git@eirin.riajuu.net")
+                             (default-branch "master")))
+               (admin-pubkey (plain-file "tevo.pub" "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILDESVVxJLPvnpynaFJfvXTzW2A92GvH/GCYmNC8ZBHl tevo@tenshi.riajuu.net"))))
+           (service cgit-service-type
+             (cgit-configuration
+               (repository-directory "/var/lib/gitolite/repositories")
+               (enable-git-config? #t)
+               (extra-options '("project-list=/var/lib/gitolite/projects.list"))
+               (nginx (list (nginx-server-configuration
+                              (inherit %cgit-configuration-nginx)
+                              (server-name '("git.riajuu.net"))
+                              ;; Is there a better way of doing this?
+                              (locations (cons* (nginx-location-configuration
+                                                  (uri "= /share/cgit/cgit.css")
+                                                  (body (list #~(string-append "alias " #$(local-file "eirin/cgit.css") ";"))))
+                                                (nginx-location-configuration
+                                                  (uri "= /share/cgit/cgit.png")
+                                                  (body (list #~(string-append "alias " #$(local-file "eirin/starmoon-colored-gray.png") ";"))))
+                                                (nginx-server-configuration-locations %cgit-configuration-nginx))))))))
+           (service fcgiwrap-service-type
+             (fcgiwrap-configuration
+               (group "git")))
            (simple-service 'oci-provisioning
                            oci-service-type
                            (oci-extension
