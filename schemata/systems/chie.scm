@@ -26,6 +26,12 @@
                    (group "users")
                    (supplementary-groups '("wheel" "netdev" "audio" "video" "kvm" "docker")))
 
+                  (user-account
+                   (name "dysu")
+                   (comment "Pedro")
+                   (group "users")
+                   (supplementary-groups '("wheel" "netdev" "audio" "video" "kvm" "docker")))
+
                   %base-user-accounts))
 
     (services
@@ -47,7 +53,12 @@
                               (name "shizuka.riajuu.net")
                               (public-key "rW4ma7tHvsstZa6u9MnLlNLKJyRAJDj9nf+VkSS7a1s=")
                               (allowed-ips '("10.1.0.4/32"
-                                             "fd00:dead:cafe:ffff::4/128")))))))
+                                             "fd00:dead:cafe:ffff::4/128")))
+                             (wireguard-peer
+                              (name "pedro.riajuu.net")
+                              (public-key "d5snwom+DGypE2i+F/7S1Wmc+u3Z2enzWzHyME912Fk=")
+                              (allowed-ips '("10.1.0.5/32"
+                                             "fd00:dead:cafe:ffff::5/128")))))))
             (simple-service 'set-wireguard-wg0-mtu
                            shepherd-root-service-type
                            (list (shepherd-service
@@ -69,6 +80,30 @@
                                     (forward-addr '("10.0.0.2"))
                                     (extra-options '((forward-first . "yes"))))))))
             (service prometheus-node-exporter-service-type)
+            (simple-service 'oci-provisioning
+                            oci-service-type
+                            (oci-extension
+                             (containers (list (oci-container-configuration
+                                                (image "cmyk-ux/noveau-ss")
+                                                (network "host")
+                                                (provision "noveau-ss")
+                                                (log-file "/var/log/noveau-ss")
+                                                (extra-arguments (list "--env-file" "/etc/noveau-ss/env")))
+                                               (oci-container-configuration
+                                                (image "livekit/livekit-server:v1.13.6")
+                                                (network "host")
+                                                (provision "livekit")
+                                                (volumes `((,(local-file "chie/livekit.yaml") . "/etc/livekit.yaml")))
+                                                (extra-arguments (list "--env-file" "/etc/livekit/env")))
+                                               ;; TODO: replace with nginx
+                                               (oci-container-configuration
+                                                (image "docker.io/caddy:2")
+                                                (network "host")
+                                                (provision "caddy")
+                                                (environment `(("DOMAIN" . "noveau.riajuu.net")))
+                                                (volumes `((,(local-file "chie/Caddyfile") . "/etc/caddy/Caddyfile")
+                                                           ("caddy-data"   . "/data")
+                                                           ("caddy-config" . "/config"))))))))
             (modify-services %server-services
               (dhcpcd-service-type
                config => (dhcpcd-configuration
