@@ -58,7 +58,12 @@
                               (name "pedro.riajuu.net")
                               (public-key "d5snwom+DGypE2i+F/7S1Wmc+u3Z2enzWzHyME912Fk=")
                               (allowed-ips '("10.1.0.5/32"
-                                             "fd00:dead:cafe:ffff::5/128")))))))
+                                             "fd00:dead:cafe:ffff::5/128")))
+                             (wireguard-peer
+                              (name "alice.riajuu.net")
+                              (public-key "42ALT6rpd27F9qPrrSGtp2+079w3uUL6dcbEcqBX9hA=")
+                              (allowed-ips '("10.1.0.6/32"
+                                             "fd00:dead:cafe:ffff::6/128")))))))
             (simple-service 'set-wireguard-wg0-mtu
                            shepherd-root-service-type
                            (list (shepherd-service
