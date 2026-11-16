@@ -90,7 +90,7 @@
                                                 (log-file "/var/log/noveau-ss")
                                                 (extra-arguments (list "--env-file" "/etc/noveau-ss/env")))
                                                (oci-container-configuration
-                                                (image "livekit/livekit-server:v1.13.6")
+                                                (image "livekit/livekit-server:v1.13.11")
                                                 (network "host")
                                                 (provision "livekit")
                                                 (volumes `((,(local-file "chie/livekit.yaml") . "/etc/livekit.yaml")))
@@ -118,6 +118,12 @@
                config => (sysctl-configuration
                           (settings (cons* '("net.ipv4.ip_forward" . "1")
                                            '("net.ipv6.conf.all.forwarding" . "1")
+                                           ;; TODO: move this (and Llivekit itself) to it's own service
+                                           '("net.core.rmem_max" . "16777216")
+                                           '("net.core.wmem_max" . "16777216")
+                                           '("net.core.rmem_default" . "4194304")
+                                           '("net.core.wmem_default" . "1048576")
+                                           '("net.core.netdev_max_backlog" . "10000")
                                             %default-sysctl-settings)))))))
 
     (bootloader (bootloader-configuration
