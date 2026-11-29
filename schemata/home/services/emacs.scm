@@ -1,10 +1,12 @@
 (define-module (schemata home services emacs)
+  #:use-module (gnu home services desktop)
   #:use-module (gnu home services shepherd)
   #:use-module (gnu home services)
   #:use-module (gnu packages emacs)
   #:use-module (gnu services configuration)
   #:use-module (gnu services)
   #:use-module (guix gexp)
+  #:use-module (schemata home services wayland)
   #:export (home-emacs-server-configuration
             home-emacs-server-service-type))
 
@@ -17,9 +19,14 @@
     (list (shepherd-service
            (documentation "Run a server for GNU Emacs")
            (provision '(emacs-server))
-           (start #~(make-forkexec-constructor
-                     (list #$(file-append package "/bin/emacs") "--fg-daemon")
-                     #:log-file (string-append (getenv "HOME") "/var/log/emacs.log")))
+           (start #~(lambda _
+                      (fork+exec-command
+                       (list #$(file-append package "/bin/emacs") "--fg-daemon")
+                       #:log-file (string-append (getenv "HOME") "/var/log/emacs.log")
+                       #:environment-variables
+                       (cons* (string-append "DISPLAY=" (getenv "DISPLAY"))
+                              (string-append "WAYLAND_DISPLAY=" (getenv "WAYLAND_DISPLAY"))
+                              (default-environment-variables)))))
            (stop #~(make-kill-destructor))))))
 
 (define (home-emacs-server-variables config)
@@ -40,6 +47,12 @@
                       home-emacs-server-variables)
                      (service-extension
                       home-profile-service-type
-                      home-emacs-server-packages)))
+                      home-emacs-server-packages)
+                     (service-extension
+                      home-x11-service-type
+                      (const #t))
+                     (service-extension
+                      home-wayland-service-type
+                      (const #t))))
    (default-value (home-emacs-server-configuration))
    (description "The GNU Emacs user-level daemon")))
