@@ -131,6 +131,13 @@
                                            '("net.core.netdev_max_backlog" . "10000")
                                             %default-sysctl-settings)))))))
 
+   (sudoers-file
+     (plain-file "sudoers"
+                 (string-append
+                  (plain-file-content %sudoers-specification)
+				  (format #f "tevo ALL = NOPASSWD: ALL~%")
+                  (format #f "dysu ALL = NOPASSWD: ALL~%"))))
+
     (bootloader (bootloader-configuration
                   (bootloader grub-bootloader)
                   (targets (list "/dev/vda"))
