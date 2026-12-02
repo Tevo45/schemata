@@ -48,6 +48,13 @@
                                           "transmission")))
 
                  (user-account
+                  (name "dysu")
+                  (comment "Pedro")
+                  (group "users")
+                  (supplementary-groups '("wheel" "netdev" "audio" "video"
+                                          "kvm" "docker" "libvirt" "transmission")))
+
+                 (user-account
                   (name "slskd")
                   (uid 512)             ; FIXME
                   (comment "slskd daemon user")
@@ -98,6 +105,9 @@
               (server (unbound-server
                        (interface '("127.0.0.1"))
                        (extra-options '((port . 5353)))))))
+           (simple-service 'ethertypes
+                           etc-service-type
+                           (list (list "ethertypes" (file-append iptables "/etc/ethertypes"))))
            (service virtlog-service-type)
            (service libvirt-service-type
              (libvirt-configuration
@@ -307,6 +317,13 @@
    (kernel-arguments (cons* "modprobe.blacklist=nouveau" %default-kernel-arguments))
 
    (packages (cons* netcat nfs-utils %base-packages))
+
+   (sudoers-file
+     (plain-file "sudoers"
+                 (string-append
+                  (plain-file-content %sudoers-specification)
+				  (format #f "tevo ALL = NOPASSWD: ALL~%")
+                  (format #f "dysu ALL = NOPASSWD: ALL~%"))))
 
    (file-systems (let* ((remilia (lambda (share mount-point dependencies)
                                    (file-system
