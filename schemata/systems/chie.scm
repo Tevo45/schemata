@@ -69,11 +69,11 @@
                            (list (shepherd-service
                                   (provision '(wireguard-wg0-mtu))
                                   (requirement '(wireguard-wg0))
-                                  (start #~(lambda _ (invoke #$(file-append iproute "bin/ip") "link" "set" "dev" "wg0" "mtu" "1280")))
+                                  (start #~(lambda _ (invoke #$(file-append iproute "/sbin/ip") "link" "set" "dev" "wg0" "mtu" "1280")))
                                   (one-shot? #t))))
             (service nftables-service-type
               (nftables-configuration
-                (ruleset (local-file "chie/nftables.conf"))))
+               (ruleset (local-file "chie/nftables.conf"))))
             (service unbound-service-type
               (unbound-configuration
                (server (unbound-server
@@ -109,6 +109,27 @@
                                                 (volumes `((,(local-file "chie/Caddyfile") . "/etc/caddy/Caddyfile")
                                                            ("caddy-data"   . "/data")
                                                            ("caddy-config" . "/config"))))))))
+            (simple-service 'eirin-signing-key
+                            guix-service-type
+                            (guix-extension
+                             (authorized-keys (list (local-file "./eirin.pub")))))
+            (service wireguard-service-type
+              (wireguard-configuration
+               (interface "wg-noveau")
+               (addresses '("10.42.0.1/32"))
+               (port 51821)o
+               (private-key "/etc/wireguard/wg-noveau.key")
+               (peers (list (wireguard-peer
+                             (name "noveau")
+                             (public-key "DZzgDAQTlbj78ZV618YzOsFT7X/W7jerL67IGJlMUG8=")
+                             (allowed-ips '("10.42.0.2/32")))))))
+            (simple-service 'set-wireguard-wg-noveau-mtu
+                            shepherd-root-service-type
+                            (list (shepherd-service
+                                   (provision '(wireguard-wg-noveau-mtu))
+                                   (requirement '(wireguard-wg-noveau))
+                                   (start #~(lambda _ (invoke #$(file-append iproute "/sbin/ip") "link" "set" "dev" "wg-noveau" "mtu" "1280")))
+                                   (one-shot? #t))))
             (modify-services %server-services
               (dhcpcd-service-type
                config => (dhcpcd-configuration
